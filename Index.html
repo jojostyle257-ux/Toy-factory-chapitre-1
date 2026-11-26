@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TOY FACTORY - Chapitre 1 - Correctif moteur</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05080d;font-family:Arial,sans-serif;touch-action:none}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;color:white}
+  #top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px}
+  .panel{background:#071522cc;border:1px solid #74caff66;border-radius:10px;padding:9px 12px;text-shadow:0 2px 4px #000}
+  #objective{font-size:13px;max-width:75%}
+  #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#d9f3ff;text-shadow:0 0 8px #7bd7ff}
+  #joystick{position:absolute;left:22px;bottom:25px;width:126px;height:126px;border-radius:50%;background:#b8e6ff22;border:2px solid #b8e6ff88;pointer-events:auto}
+  #stick{position:absolute;left:38px;top:38px;width:48px;height:48px;border-radius:50%;background:#b8e6ffbb;border:2px solid white;box-shadow:0 0 14px #59bfff88}
+  #lookhint{position:absolute;right:18px;bottom:28px;font-size:11px;color:#d6e8f5aa}
+  .grabBtn{position:absolute;bottom:174px;width:66px;height:66px;border-radius:50%;border:2px solid #a9efff;background:linear-gradient(145deg,#147eaaee,#062d49ee);color:#eaffff;font-weight:900;font-size:9px;pointer-events:auto;box-shadow:0 0 18px #24baff66}
+  #grabLeft{left:20px}#grabRight{right:20px}
+  #grabStatus{position:absolute;right:14px;top:58px;font-size:10px;color:#bdeeff;text-shadow:0 1px 4px #000}
+  #message{position:absolute;left:50%;top:65%;transform:translateX(-50%);background:#061421dd;border:1px solid #79d4ff;padding:10px 14px;border-radius:9px;font-size:13px;max-width:85%;text-align:center;display:none}
+  #screamer{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:#020407;overflow:hidden;pointer-events:none}
+  #screamer.show{display:flex;animation:screenJolt .075s steps(2,end) 12}
+  #scareFace{width:min(76vw,470px);aspect-ratio:1;border-radius:48% 48% 43% 43%;position:relative;background:radial-gradient(ellipse at 50% 46%,#83d8c6 0 45%,#278f88 75%,#174b50 100%);border:12px solid #06131e;box-shadow:0 0 35px #23b9f0,0 0 110px #087eae;transform:scale(.18);filter:contrast(1.35)}
+  #scareFace:before,#scareFace:after{content:"";position:absolute;top:-12%;width:30%;height:48%;background:linear-gradient(90deg,#06415d,#20a8d0);border:5px solid #06131e;border-radius:90% 15% 65% 20%;z-index:-1}
+  #scareFace:before{left:-2%;transform:rotate(-30deg)}#scareFace:after{right:-2%;transform:scaleX(-1) rotate(-30deg)}
+  #scareFace .eye{position:absolute;top:31%;width:18%;height:13%;border-radius:50%;background:#f4e9c9;border:7px solid #203b42;box-shadow:0 0 14px #b4e8d9}
+  #scareFace .eye.left{left:19%;transform:rotate(16deg)}#scareFace .eye.right{right:19%;transform:rotate(-16deg)}
+  #scareFace .jaw{position:absolute;left:16%;right:16%;height:28%;bottom:7%;border-radius:0 0 50% 50%;background:transparent;border:0;border-bottom:7px dashed #173b3d;box-shadow:none}
+  #scareFace .teeth{display:none}
+  #scareText{position:absolute;bottom:8%;font-size:clamp(20px,6vw,38px);font-weight:900;letter-spacing:4px;color:white;text-shadow:0 0 18px #35bfff}
+  #screamer.show #scareFace{animation:faceRush .82s cubic-bezier(.12,.78,.18,1) forwards}
+  #screamer.show #scareText{animation:textPop .82s steps(2,end) forwards}
+  @keyframes faceRush{0%{transform:scale(.18) translateY(15vh)}55%{transform:scale(1.35)}78%{transform:scale(2.35)}100%{transform:scale(3.2)}}
+  @keyframes textPop{0%,65%{opacity:0}75%,100%{opacity:1}}
+  @keyframes screenJolt{0%,100%{filter:brightness(1);transform:translate(0)}25%{filter:brightness(2.4);transform:translate(7px,-4px)}50%{filter:brightness(.35);transform:translate(-6px,5px)}75%{filter:brightness(2);transform:translate(4px,3px)}}
+  #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#06101ddd,#07121fee),radial-gradient(circle at 50% 30%,#16456b,#03070b);color:white;z-index:5;text-align:center;padding:24px}
+  #startbox{max-width:420px}
+  h1{font-size:clamp(38px,10vw,64px);letter-spacing:3px;margin:0 0 6px;color:#9fe3ff;text-shadow:0 0 25px #239bdb}
+  #start p{line-height:1.5;color:#d6e5ef}
+  #start button{border:0;border-radius:12px;background:#168dcc;color:white;font-size:18px;font-weight:bold;padding:15px 28px;margin-top:14px;box-shadow:0 5px 0 #07517c}
+  #footer{font-size:11px;color:#91a9b8;margin-top:18px}
+  .panel{backdrop-filter:blur(9px);box-shadow:0 5px 22px #0008,inset 0 1px #bdeeff22}
+  #objective{border-color:#68cfff88;color:#e8f8ff;letter-spacing:.25px}
+  #crosshair{font-weight:300;text-shadow:0 0 5px #dffaff,0 0 15px #32bfff}
+  .grabBtn{backdrop-filter:blur(5px);transition:filter .12s,transform .12s}
+  .grabBtn:active{filter:brightness(1.45);transform:scale(.94)}
+  #message{box-shadow:0 8px 30px #000b,0 0 18px #24a9e955;backdrop-filter:blur(8px)}
+  #chapterEnd{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 35%,#174b60ee,#02070df5);color:white;text-align:center}
+  #chapterEnd.show{display:flex}
+  #chapterEnd .endCard{width:min(440px,92vw);padding:28px 22px;border:1px solid #78dfff99;border-radius:20px;background:#071522ed;box-shadow:0 0 45px #168dcc55}
+  #chapterEnd h2{margin:0 0 8px;color:#a8edff;font-size:clamp(28px,8vw,42px);letter-spacing:2px}
+  #chapterEnd p{line-height:1.55;color:#d9edf5}
+  #chapterEnd button{border:0;border-radius:12px;background:#168dcc;color:white;font-size:16px;font-weight:bold;padding:14px 22px;margin-top:12px}
+  #chapterEnd .stamp{display:inline-block;padding:6px 12px;border:1px solid #f3c75e;border-radius:30px;color:#ffe29a;letter-spacing:2px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="start"><div id="startbox">
+  <h1>TOY FACTORY</h1>
+  <div style="letter-spacing:5px;color:#8db7ce">CHAPITRE 1 · LE RÉVEIL</div>
+  <p>Une ancienne usine de jouets vient de rouvrir ses portes.<br>Le courant est coupé et une mascotte rôde dans les ateliers.<br><b>Retrouve le badge et échappe à Pipou.</b></p>
+  <button id="play">ENTRER DANS L'USINE</button>
+  <div id="footer">Prototype mobile · Démo de développement</div>
+</div></div>
+<div id="hud">
+  <div id="top"><div class="panel" id="objective">OBJECTIF : Trouver le badge d'accès</div><div class="panel">TOY FACTORY</div></div>
+  <div id="crosshair">+</div>
+  <div id="joystick"><div id="stick"></div></div>
+  <div id="lookhint">Glisse à droite pour regarder · Vise les objets</div>
+  <button class="grabBtn" id="grabLeft">MAIN GAUCHE</button>
+  <button class="grabBtn" id="grabRight">MAIN DROITE</button>
+  <div id="grabStatus">GRABPACK · VISE ET TIRE</div>
+  <div id="message"></div>
+</div>
+<div id="screamer"><div id="scareFace"><i class="eye left"></i><i class="eye right"></i><div class="jaw"><div class="teeth"></div></div></div><div id="scareText">PIPOU T'A REPÉRÉ !</div></div>
+<div id="chapterEnd"><div class="endCard"><div class="stamp">DOSSIER 001 · TERMINÉ</div><h2>CHAPITRE 1</h2><p>Tu as traversé l'usine et atteint le quai d'expédition.<br><b>Mais quelque chose bouge encore derrière les vitres...</b></p><p style="color:#8edfff">PIPOU N'A PAS DIT SON DERNIER MOT.</p><button id="restartGame">RECOMMENCER</button></div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080f18);
+scene.fog = new THREE.FogExp2(0x080f18, 0.035);
+const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, 0.1, 100);
+// Important : les objets du GrabPack sont attachés à la caméra.
+// La caméra doit aussi appartenir à la scène pour que Three.js rende ses enfants.
+scene.add(camera);
+camera.position.set(0,1.65,6);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xb8d8ec,0x10141c,1.15));
+const mainLight = new THREE.PointLight(0x9bcfff,38,29,1.65);
+mainLight.position.set(0,4.8,1); mainLight.castShadow=true;
+mainLight.shadow.mapSize.set(1024,1024); mainLight.shadow.bias=-0.00025; scene.add(mainLight);
+const redLight = new THREE.PointLight(0xff342b,11,11,1.7); redLight.position.set(-5,3,-7); redLight.castShadow=true; scene.add(redLight);
+const coldFill = new THREE.PointLight(0x287da8,10,22,2);coldFill.position.set(8,3,-18);scene.add(coldFill);
+
+const mat=(color,roughness=0.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const floorMat=mat(0x30383d), wallMat=mat(0x39444b), darkMat=mat(0x111a20), yellow=mat(0xd0a52c), blue=mat(0x1676a5,0.45), red=mat(0x922b2b);
+function box(w,h,d,material,x,y,z,cast=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;
+}
+// Factory room
+box(24,.35,34,floorMat,0,-.2,-8);
+box(24,.35,34,darkMat,0,6.2,-8,false);
+box(.4,6,34,wallMat,-12,2.8,-8); box(.4,6,34,wallMat,12,2.8,-8);
+box(10,6,.4,wallMat,-7,2.8,-25); box(10,6,.4,wallMat,7,2.8,-25);
+box(4,1.8,.4,wallMat,0,5.1,-25); box(24,6,.4,wallMat,0,2.8,9);
+// Industrial wall ribs and pipes
+for(let z=-23;z<8;z+=4){
+ box(.18,5.7,.18,yellow,-11.72,2.8,z,false);
+ box(.18,5.7,.18,yellow,11.72,2.8,z,false);
+}
+for(let x=-8;x<=8;x+=4){
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.1,.12,.5),mat(0xb8d5dc,.3));
+ lamp.position.set(x,5.7,-5);scene.add(lamp);
+ const l=new THREE.PointLight(0x8ecfff,7,10);l.position.set(x,5.2,-5);scene.add(l);
+}
+// crates, machinery, shelves
+for(const [x,z,s] of [[-5,-3,1.4],[5,-9,1.6],[-7,-15,1.2],[7,-19,1.4],[3,2,1.1]]){
+ box(s,s,s,mat(0x72502e),x,s/2,z);
+ box(s*.82,.08,s*.82,yellow,x,s+.04,z,false);
+}
+for(let z=-20;z<-2;z+=6){
+ box(2.8,.18,.7,darkMat,-9,1.1,z);box(2.8,.18,.7,darkMat,-9,2.2,z);
+ box(.12,2.5,.8,blue,-10.35,1.3,z);box(.12,2.5,.8,blue,-7.65,1.3,z);
+}
+// Environmental art pass: floor seams, warning rails, vents and readable factory details.
+const trimMat=mat(0x18242b,.48,.72),stripeMat=mat(0xd5a52e,.48,.38),lightMat=new THREE.MeshStandardMaterial({color:0x9beeff,emissive:0x2b9fc9,emissiveIntensity:1.35});
+for(let z=-22;z<=6;z+=4){
+  box(23.4,.035,.055,trimMat,0,.015,z,false);
+  for(let x=-10;x<=10;x+=5){
+    box(.055,.025,1.1,stripeMat,x,.012,z+.8,false);
+  }
+}
+for(let side of [-1,1]){
+  box(.12,.18,32,stripeMat,side*11.72,.18,-8,false);
+  for(let z=-22;z<7;z+=5){
+    box(.3,.42,.18,trimMat,side*11.48,.55,z);
+    box(.34,.045,.2,lightMat,side*11.48,.79,z,false);
+  }
+}
+for(let z=-21;z<-2;z+=6){
+  box(.9,.5,.12,trimMat,-11.65,4.7,z);
+  for(let k=0;k<4;k++)box(.08,.38,.04,trimMat,-11.56+k*.19,4.7,z-.02,false);
+}
+for(let x=-8;x<=8;x+=4){
+  box(1.1,.12,.22,trimMat,x,5.25,-11);
+  box(.85,.035,.08,lightMat,x,5.32,-10.87,false);
+}
+// Extra industrial control cabinets with emissive status strips.
+for(const [x,z] of [[-10,-5],[10,-13],[-10,-23],[10,-30]]){
+  box(.72,1.45,.42,trimMat,x,.75,z);
+  box(.5,.95,.035,darkMat,x,.82,z-.23);
+  box(.34,.08,.045,lightMat,x,.95,z-.255,false);
+  for(let k=0;k<3;k++)box(.22,.035,.045,stripeMat,x,.62-k*.15,z-.255,false);
+}
+// Exit door at far end
+const doorFrame=box(3.75,4.45,.42,trimMat,0,2.15,-24.78);
+const door=box(3.2,4,.25,blue,0,2,-24.55);
+box(3.8,.25,.45,yellow,0,4.15,-24.35);
+for(let x of [-1.72,1.72])box(.12,4.25,.18,trimMat,x,2.1,-24.42);
+box(2.9,.055,.06,lightMat,0,3.82,-24.36,false);
+const doorLabel=box(1.2,.35,.08,mat(0x101c26),0,4.7,-24.3);
+const handle=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),mat(0xff3545,.28,.35));handle.position.set(1.1,1.8,-24.35);scene.add(handle);
+// New area after the exit: the power workshop.
+box(24,.35,24,floorMat,0,-.2,-37);box(.4,6,24,wallMat,-12,2.8,-37);box(.4,6,24,wallMat,12,2.8,-37);box(9.4,6,.4,wallMat,-7.3,2.8,-49); box(9.4,6,.4,wallMat,7.3,2.8,-49); box(5.2,1.55,.4,wallMat,0,5.42,-49);
+for(let x=-8;x<=8;x+=4){box(1.8,3.4,.25,darkMat,x,1.7,-30);box(1.45,.12,.12,red,x,3.3,-29.82);}
+const generatorBase=box(2.1,.32,1.35,trimMat,0,.2,-40);
+const generatorColumn=box(1.55,2.2,.75,darkMat,0,1.25,-40);
+for(let x of [-.82,.82])box(.12,2.35,.86,stripeMat,x,1.3,-40);
+const powerCore=new THREE.Mesh(new THREE.SphereGeometry(.22,28,20),new THREE.MeshStandardMaterial({color:0x24cfff,emissive:0x087ca8,emissiveIntensity:1.25,metalness:.18,roughness:.24}));powerCore.position.set(0,2,-39.55);scene.add(powerCore);
+// Anneaux compacts autour du noyau : ils ne doivent jamais masquer la caméra.
+const coreRing=new THREE.Mesh(new THREE.TorusGeometry(.39,.025,10,40),trimMat);coreRing.position.copy(powerCore.position);coreRing.rotation.x=Math.PI/2;scene.add(coreRing);
+const coreRing2=new THREE.Mesh(new THREE.TorusGeometry(.31,.018,8,40),lightMat);coreRing2.position.copy(powerCore.position);coreRing2.rotation.y=Math.PI/2;scene.add(coreRing2);
+const coreLight=new THREE.PointLight(0x24bfff,5,7,1.7);coreLight.position.copy(powerCore.position);scene.add(coreLight);
+box(.65,.9,.25,red,7,1.2,-43);
+const switchButton=new THREE.Mesh(new THREE.SphereGeometry(.18,14,10),mat(0x36bfff,.28,.35));switchButton.position.set(7,1.35,-42.82);scene.add(switchButton);
+let powerRestored=false;
+const nextDoor=box(3.4,4,.25,blue,0,2,-48.7);box(3.8,.25,.45,yellow,0,4.15,-48.5);
+const exitPanel=box(.48,.72,.12,trimMat,1.95,1.55,-48.48);
+
+const exitButton=new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),mat(0xff3545,.28,.35));exitButton.position.set(1.95,1.58,-48.38);scene.add(exitButton);
+
+// SUITE DU CHAPITRE 1 : sas, ligne d'assemblage et quai d'expédition.
+box(24,.35,34,floorMat,0,-.2,-66);
+box(.4,6,34,wallMat,-12,2.8,-66); box(.4,6,34,wallMat,12,2.8,-66);
+box(9.5,6,.4,wallMat,-7.25,2.8,-83); box(9.5,6,.4,wallMat,7.25,2.8,-83); box(5,1.5,.4,wallMat,0,5.25,-83);
+for(let z=-53;z>=-79;z-=4){
+  box(.16,5.7,.16,yellow,-11.72,2.8,z,false); box(.16,5.7,.16,yellow,11.72,2.8,z,false);
+  const stripL=new THREE.PointLight(0xffd477,4,8,1.8);stripL.position.set(-8,4.9,z);scene.add(stripL);
+  const stripR=new THREE.PointLight(0x71dfff,4,8,1.8);stripR.position.set(8,4.9,z);scene.add(stripR);
+}
+// Convoyeur de jouets et caisses d'expédition
+box(5.2,.22,1.35,trimMat,-3,.72,-63);box(4.7,.13,1.12,mat(0x26343b,.48,.4),-3,.9,-63);
+const conveyorRollers=[];
+for(let i=0;i<9;i++){const roller=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,1.05,12),trimMat);roller.rotation.z=Math.PI/2;roller.position.set(-3,.99,-65.1+i*.52);scene.add(roller);conveyorRollers.push(roller);}
+const conveyorToys=[];
+function makeConveyorToy(color,kind=0){
+ const g=new THREE.Group();
+ const fabric=new THREE.MeshStandardMaterial({color,roughness:.92});
+ const cream=new THREE.MeshStandardMaterial({color:0xf4dfb2,roughness:.95});
+ const dark=new THREE.MeshStandardMaterial({color:0x202c36,roughness:.42});
+ const accent=new THREE.MeshStandardMaterial({color:0xf4c45c,roughness:.7});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.31,20,16),fabric);body.scale.set(.9,1.12,.72);body.position.y=.36;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,20,16),fabric);head.position.set(0,.72,.025);g.add(head);
+ if(kind===1){
+  for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),fabric);ear.scale.set(.55,1.8,.55);ear.position.set(side*.14,1.02,.02);ear.rotation.z=-side*.18;g.add(ear);}
+ }else{
+  for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.12,14,10),fabric);ear.scale.set(1.05,.55,.55);ear.position.set(side*.22,.83,.02);g.add(ear);}
+ }
+ for(const side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),dark);eye.position.set(side*.085,.75,.245);g.add(eye);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.22,4,8),fabric);arm.position.set(side*.31,.38,.015);arm.rotation.z=side*.65;g.add(arm);
+  const foot=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),accent);foot.scale.set(1,.55,1);foot.position.set(side*.15,.09,.07);g.add(foot);
+ }
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),accent);nose.position.set(0,.68,.265);g.add(nose);
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(.17,14,10),cream);belly.scale.set(.9,1,.25);belly.position.set(0,.34,.22);g.add(belly);
+ const bow=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,6,14),accent);bow.position.set(0,.57,.27);g.add(bow);
+ const tag=new THREE.Mesh(new THREE.BoxGeometry(.14,.08,.025),cream);tag.position.set(0,.19,.29);g.add(tag);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return g;
+}
+for(const [x,z,c,k] of [[-4.1,-64.2,0xd66a48,0],[-2.8,-66.1,0xe6b84d,1],[-4.2,-68.5,0x55a9bd,0]]){
+ const toy=makeConveyorToy(c,k);toy.position.set(x,1.02,z);toy.rotation.y=Math.PI;scene.add(toy);conveyorToys.push(toy);
+}
+box(5.5,.18,1.4,trimMat,-3,.15,-70);
+for(let x of [-5.1,-.9]){
+ box(.12,.75,.12,trimMat,x,.52,-70);
+ box(.2,.08,1.42,yellow,x,.94,-66.4,false);
+}
+for(const x of [-5.55,-.45]){
+ box(.12,.42,8.2,trimMat,x,1.18,-66.4);
+ box(.08,.08,8.15,yellow,x,1.43,-66.4,false);
+ for(let z=-70;z<=-63;z+=1.4)box(.18,.12,.12,lightMat,x,1.47,z,false);
+}
+const conveyorMotor=new THREE.Group();scene.add(conveyorMotor);conveyorMotor.position.set(-5.95,.58,-63.2);
+const motorCan=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.62,18),mat(0x536875,.48,.55));motorCan.rotation.z=Math.PI/2;conveyorMotor.add(motorCan);
+const motorCap=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.08,18),yellow);motorCap.rotation.z=Math.PI/2;motorCap.position.x=.34;conveyorMotor.add(motorCap);
+for(let z=-58;z>=-80;z-=5.5){
+ const cross=new THREE.Group();scene.add(cross);cross.position.set(0,5.25,z);
+ 
+ for(const x of [-10.8,-7.2,7.2,10.8]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.07,1.2,.07),trimMat);brace.position.set(x,-.62,0);brace.rotation.z=x<0?-.3:.3;cross.add(brace);}
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(23,.12,.18,1),trimMat);beam.position.y=-.12;cross.add(beam);
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.75,.08,.22),lightMat);lamp.position.set(0,-.28,.2);cross.add(lamp);
+ const glow=new THREE.PointLight(0x83dfff,1.8,7,2);glow.position.set(0,-.6,.2);cross.add(glow);
+}
+for(const [x,z] of [[-10,-57],[10,-57],[-10,-77],[10,-77]]){
+ const cabinet=new THREE.Group();scene.add(cabinet);cabinet.position.set(x,1.1,z);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.1,.55),trimMat);cabinet.add(body);
+ const inset=new THREE.Mesh(new THREE.BoxGeometry(.82,1.45,.045),darkMat);inset.position.set(0,.08,.3);cabinet.add(inset);
+ for(let k=0;k<3;k++){const led=new THREE.Mesh(new THREE.BoxGeometry(.48,.07,.04),k===0?lightMat:yellow);led.position.set(0,.55-k*.23,.34);cabinet.add(led);}
+ const knob=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.06,12),trimMat);knob.rotation.x=Math.PI/2;knob.position.set(.28,-.55,.34);cabinet.add(knob);
+}
+box(4.2,.85,.12,trimMat,0,4.35,-82.72);box(3.55,.09,.04,lightMat,0,4.48,-82.63,false);
+// Levier de remise en marche de la ligne
+box(.55,1.1,.42,trimMat,-8,.55,-62.7);
+const conveyorLever=new THREE.Group();scene.add(conveyorLever);conveyorLever.position.set(-8,1.2,-62.42);
+const leverStem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.68,12),trimMat);leverStem.position.y=.32;leverStem.rotation.z=-.42;conveyorLever.add(leverStem);
+const leverGrip=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),mat(0x36bfff,.28,.35));leverGrip.position.set(.14,.62,0);conveyorLever.add(leverGrip);
+// Porte finale du quai d'expédition
+box(.35,4.7,.45,trimMat,-2.05,2.25,-82.72); box(.35,4.7,.45,trimMat,2.05,2.25,-82.72); box(4.4,.35,.45,trimMat,0,4.42,-82.72);
+const finalDoor=box(3.7,4.1,.28,red,0,2.05,-82.48);
+for(let x of [-1.98,1.98])box(.12,4.45,.2,trimMat,x,2.2,-82.4);
+const finalHandle=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),mat(0xff3545,.28,.35));finalHandle.position.set(1.35,1.85,-82.25);scene.add(finalHandle);
+const finalDoorLamp=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,.08),lightMat);finalDoorLamp.position.set(0,4.65,-82.35);scene.add(finalDoorLamp);
+for(const [x,z,c] of [[7,-59,0x8c6338],[8.2,-60.2,0x6f4e35],[6.8,-72,0x8b5937],[-8,-75,0x795b3b]]){
+  box(1.35,1.35,1.35,mat(c),x,.68,z);box(1.15,.07,1.15,stripeMat,x,1.38,z,false);
+}
+// DÉCORATION 3D : tuyauteries, conduits, panneaux et marquages de circulation.
+const pipeMat=mat(0x657d86,.38,.72),pipeBlue=mat(0x287f9e,.4,.58),warningMat=mat(0xf0bd42,.72,.1);
+for(const side of [-1,1]){
+ for(const y of [2.4,3.15,3.9]){
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,27,14),side===1?pipeBlue:pipeMat);
+  pipe.rotation.x=Math.PI/2;pipe.position.set(side*11.45,y,-66);scene.add(pipe);
+  for(let z=-79;z<=-53;z+=6){
+   const clamp=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,6,14),pipeMat);clamp.rotation.y=Math.PI/2;clamp.position.set(side*11.45,y,z);scene.add(clamp);
+  }
+ }
+ for(const z of [-55,-63,-71,-79]){
+  const vent=new THREE.Group();scene.add(vent);vent.position.set(side*11.45,2.5,z);
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,1.2,1.5),trimMat);vent.add(frame);
+  for(let k=0;k<5;k++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.05,.07,1.28),pipeMat);slat.position.y=-.42+k*.21;vent.add(slat);}
+ }
+}
+for(const z of [-56,-69,-79]){
+ const sign=new THREE.Group();scene.add(sign);sign.position.set(-11.35,4.65,z);
+ const board=new THREE.Mesh(new THREE.BoxGeometry(.12,.72,1.65),darkMat);sign.add(board);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.05,.1,1.45),warningMat);stripe.position.set(.08,.22,0);sign.add(stripe);
+ const mark=new THREE.Mesh(new THREE.BoxGeometry(.05,.22,.22),lightMat);mark.position.set(.08,-.13,0);sign.add(mark);
+}
+for(let z=-55;z>-82;z-=3.5){
+ box(.09,.018,1.3,warningMat,-7.8,.012,z,false);
+ box(.09,.018,1.3,warningMat,1.8,.012,z,false);
+}
+// SALLE DE PRODUCTION : machines détaillées, pièces mobiles et jouets oubliés.
+const machineDark=mat(0x263943,.55,.55),machineSteel=mat(0x81949a,.32,.78),machineBlue=mat(0x246b86,.42,.55);
+const machineGold=mat(0xe4b34e,.55,.35),toyFabricA=mat(0xc45d4d,.95),toyFabricB=mat(0x6da6a0,.95);
+const machineAnimations=[];
+function makeFan(x,y,z,scale=1){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,y,z);
+ const guard=new THREE.Mesh(new THREE.CylinderGeometry(.56*scale,.56*scale,.12*scale,24),machineSteel);guard.rotation.x=Math.PI/2;g.add(guard);
+ const hub=new THREE.Mesh(new THREE.SphereGeometry(.13*scale,16,12),machineGold);hub.position.z=.09*scale;g.add(hub);
+ const rotor=new THREE.Group();rotor.position.z=.1*scale;g.add(rotor);
+ for(let i=0;i<5;i++){
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.13*scale,.48*scale,.045*scale),machineBlue);
+  blade.position.y=.27*scale;blade.rotation.z=i*Math.PI*2/5;rotor.add(blade);
+ }
+ for(let i=0;i<3;i++){
+  const bar=new THREE.Mesh(new THREE.TorusGeometry((.28+i*.13)*scale,.018*scale,6,24),machineDark);
+  bar.position.z=.12*scale;g.add(bar);
+ }
+ machineAnimations.push({type:'fan',object:rotor,speed:1.9+scale});
+}
+makeFan(-10.9,3.2,-61.5,.9);makeFan(10.9,3.1,-74.2,.78);
+
+function makePress(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(2.5,.32,2.1),machineDark);base.position.y=.18;g.add(base);
+ const left=new THREE.Mesh(new THREE.BoxGeometry(.22,3.1,.35),machineSteel);left.position.set(-.98,1.72,0);g.add(left);
+ const right=left.clone();right.position.x=.98;g.add(right);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(2.3,.32,.62),machineDark);top.position.set(0,3.25,0);g.add(top);
+ const head=new THREE.Group();g.add(head);
+ const ram=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,1.2,16),machineGold);ram.position.y=2.58;head.add(ram);
+ const platen=new THREE.Mesh(new THREE.BoxGeometry(1.55,.18,1.3),machineBlue);platen.position.y=1.98;head.add(platen);
+ for(const xx of [-.65,.65]){const warning=new THREE.Mesh(new THREE.BoxGeometry(.16,.055,.08),yellow);warning.position.set(xx,2.09,.67);head.add(warning);}
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),lightMat);lamp.position.set(0,2.85,.36);g.add(lamp);
+ machineAnimations.push({type:'press',object:head,baseY:0,phase:Math.random()*6});
+ return g;
+}
+makePress(-7.8,-62.2);makePress(7.7,-75.5);
+
+function makePiston(x,z){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1.05,16),machineDark);cylinder.position.y=1.15;g.add(cylinder);
+ const rod=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.9,12),machineSteel);rod.position.y=1.75;g.add(rod);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),machineGold);cap.position.y=2.18;g.add(cap);
+ machineAnimations.push({type:'piston',object:rod,cap,phase:Math.random()*6});
+}
+makePiston(-9.2,-68.5);makePiston(9.2,-68.5);
+
+// Jouets abandonnés : peluche tombée, robot démonté et petit lapin caché derrière une caisse.
+function makeLostPlush(x,y,z,color,rot=0){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,y,z);g.rotation.y=rot;
+ const cloth=new THREE.MeshStandardMaterial({color,roughness:1});
+ const cream=new THREE.MeshStandardMaterial({color:0xe9d9b8,roughness:1});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),cloth);body.scale.set(.85,1.15,.62);body.position.y=.35;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),cloth);head.position.set(0,.78,.02);g.add(head);
+ for(const side of [-1,1]){
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),cloth);ear.scale.set(.65,1.7,.55);ear.position.set(side*.16,1.03,.02);ear.rotation.z=-side*.2;g.add(ear);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,6),machineDark);eye.position.set(side*.09,.81,.255);g.add(eye);
+  const foot=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),cloth);foot.scale.set(1,.6,1);foot.position.set(side*.17,.08,.08);g.add(foot);
+ }
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),cream);muzzle.scale.set(1,.7,.5);muzzle.position.set(0,.7,.25);g.add(muzzle);
+ const button=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),machineGold);button.position.set(0,.39,.22);g.add(button);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ return g;
+}
+const abandonedToys=[
+ makeLostPlush(-9.1,.08,-58.8,0x9a5c51,-.8),
+ makeLostPlush(8.9,.08,-67.8,0x658e9b,2.2),
+ makeLostPlush(-5.8,.08,-77.4,0xb38a4e,.5)
+];
+// Petit robot en pièces, posé près d'une palette.
+const brokenBot=new THREE.Group();scene.add(brokenBot);brokenBot.position.set(8.9,.08,-79.2);
+const botBody=new THREE.Mesh(new THREE.BoxGeometry(.48,.58,.34),machineBlue);botBody.position.y=.42;brokenBot.add(botBody);
+const botHead=new THREE.Mesh(new THREE.BoxGeometry(.38,.3,.34),machineSteel);botHead.position.y=.88;brokenBot.add(botHead);
+for(const side of [-1,1]){
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),lightMat);eye.position.set(side*.1,.9,.18);brokenBot.add(eye);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.45,10),machineDark);arm.position.set(side*.36,.42,.02);arm.rotation.z=side*.8;brokenBot.add(arm);
+}
+const looseWheel=new THREE.Mesh(new THREE.TorusGeometry(.22,.065,8,16),machineDark);looseWheel.position.set(.5,.12,.25);looseWheel.rotation.x=Math.PI/2;brokenBot.add(looseWheel);
+
+// Secrets visuels à découvrir en explorant : badge caché, dessin d'enfant et voyant qui clignote.
+const secretCorner=new THREE.Group();scene.add(secretCorner);secretCorner.position.set(-10.8,.1,-80.2);
+const secretBox=new THREE.Mesh(new THREE.BoxGeometry(.65,.5,.55),machineDark);secretBox.position.y=.25;secretCorner.add(secretBox);
+const hiddenStar=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),machineGold);hiddenStar.position.set(0,.67,.02);secretCorner.add(hiddenStar);
+const hiddenGlow=new THREE.PointLight(0xffcf70,.9,3,2);hiddenGlow.position.set(0,.8,.2);secretCorner.add(hiddenGlow);
+machineAnimations.push({type:'secret',object:hiddenStar,light:hiddenGlow});
+const childDrawing=new THREE.Group();scene.add(childDrawing);childDrawing.position.set(11.25,2.1,-58.2);
+const paper=new THREE.Mesh(new THREE.BoxGeometry(.035,.72,.58),mat(0xf0dfb8,.95));childDrawing.add(paper);
+for(const [x,y,c] of [[-.12,.12,0xd66a48],[.08,.12,0x327b9b],[0,-.12,0xdda947]]){
+ const doodle=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),mat(c,.9));doodle.position.set(.03,y,x);childDrawing.add(doodle);
+}
+const drawingPin=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),machineGold);drawingPin.position.set(.06,.34,0);childDrawing.add(drawingPin);
+
+// Lumières d'ambiance et petites particules de poussière dans les faisceaux.
+const dustGroup=new THREE.Group();scene.add(dustGroup);
+const dustMat=new THREE.MeshBasicMaterial({color:0xc9e5e9,transparent:true,opacity:.38});
+for(let i=0;i<34;i++){
+ const dust=new THREE.Mesh(new THREE.SphereGeometry(.018+(i%3)*.008,6,5),dustMat);
+ dust.position.set(-9+(i*17%180)/10,1.2+(i*13%35)/10,-56-(i*19%250)/10);
+ dustGroup.add(dust);
+}
+
+// Petit quai extérieur : lumière du soir, palettes et camion de livraison.
+box(24,.35,14,floorMat,0,-.2,-89.5);
+box(.4,5,14,wallMat,-12,2.3,-89.5);box(.4,5,14,wallMat,12,2.3,-89.5);
+box(24,5,.4,wallMat,0,2.3,-96.5);
+const truckGroup=new THREE.Group();scene.add(truckGroup);truckGroup.position.set(5.2,0,-91.5);
+const truckPaint=mat(0x315e75,.48,.32),truckDark=mat(0x172b37,.42,.28),rubber=mat(0x10151a,.96),chrome=mat(0x9eafb5,.3,.75);
+const cargo=new THREE.Mesh(new THREE.BoxGeometry(5.2,2.25,2.15),truckPaint);cargo.position.set(.8,1.45,0);truckGroup.add(cargo);
+const cab=new THREE.Mesh(new THREE.BoxGeometry(2.25,1.9,2.05),truckPaint);cab.position.set(-2.85,1.28,0);truckGroup.add(cab);
+const windshield=new THREE.Mesh(new THREE.BoxGeometry(.08,1.05,1.68),truckDark);windshield.position.set(-3.99,1.68,0);truckGroup.add(windshield);
+for(const side of [-1,1]){
+ const windowMesh=new THREE.Mesh(new THREE.BoxGeometry(1.1,.72,.045),mat(0x91c9d5,.22,.25));windowMesh.position.set(-2.85,1.72,side*1.04);truckGroup.add(windowMesh);
+ const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,24),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(-2.7,.43,side*.95);truckGroup.add(wheel);
+ const wheel2=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,24),rubber);wheel2.rotation.x=Math.PI/2;wheel2.position.set(2.1,.43,side*.95);truckGroup.add(wheel2);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.3,18),chrome);hub.rotation.x=Math.PI/2;hub.position.set(-2.7,.43,side*.95);truckGroup.add(hub);
+ const hub2=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.3,18),chrome);hub2.rotation.x=Math.PI/2;hub2.position.set(2.1,.43,side*.95);truckGroup.add(hub2);
+}
+for(const x of [-3.9,-1.85]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.12,.22,.4),yellow);lamp.position.set(x,.92,0);truckGroup.add(lamp);}
+const truckLogo=new THREE.Mesh(new THREE.BoxGeometry(1.5,.58,.04),mat(0xf1c45d,.75));truckLogo.position.set(.9,1.55,1.1);truckGroup.add(truckLogo);
+const logoText=new THREE.Mesh(new THREE.BoxGeometry(1.12,.08,.045),mat(0x243b4a));logoText.position.set(.9,1.55,1.13);truckGroup.add(logoText);
+truckGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+const palletMat=mat(0x805a37,.94),crateMat=mat(0xb77b43,.88),crateDark=mat(0x65452f,.95);
+for(let x=-8;x<=-5;x+=1.5){
+ const pallet=new THREE.Group();scene.add(pallet);pallet.position.set(x,0,-92.5);
+ for(let k=0;k<3;k++){const plank=new THREE.Mesh(new THREE.BoxGeometry(1.05,.11,.95),palletMat);plank.position.y=.16+k*.09;pallet.add(plank);}
+ for(let k=0;k<3;k++){const block=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.9),crateDark);block.position.set(-.37,.07,k*.25-.25);pallet.add(block);}
+ const crate=new THREE.Mesh(new THREE.BoxGeometry(.82,.72,.78),crateMat);crate.position.y=.67;pallet.add(crate);
+ for(const y of [.36,1.02]){const band=new THREE.Mesh(new THREE.BoxGeometry(.88,.045,.84),yellow);band.position.y=y;pallet.add(band);}
+ const stamp=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.025),mat(0xe8d4a9));stamp.position.set(0,.68,.405);pallet.add(stamp);
+}
+const yardLamp=new THREE.PointLight(0xffd18a,12,18,1.6);yardLamp.position.set(0,4.2,-88);scene.add(yardLamp);
+for(const x of [-10,10]){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,4.8,12),trimMat);pole.position.set(x,2.2,-89);scene.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(1.1,.09,.09),trimMat);arm.position.set(x+(x<0?.45:-.45),4.45,-89);scene.add(arm);
+ const fixture=new THREE.Mesh(new THREE.BoxGeometry(.65,.16,.35),yellow);fixture.position.set(x+(x<0?.85:-.85),4.35,-89);scene.add(fixture);
+ const glow=new THREE.PointLight(0xffc77d,3.5,10,1.8);glow.position.set(x+(x<0?.85:-.85),4.1,-89);scene.add(glow);
+}
+
+
+// TOY FACTORY GrabPack v0.7 : boîtier dorsal repositionné derrière la caméra.
+const grabpack=new THREE.Group();camera.add(grabpack);
+grabpack.position.set(0,-.22,-.78);
+const packDark=mat(0x101923,.36,.72),packMetal=mat(0x899ba3,.25,.86),
+ packBlue=mat(0x087eae,.3,.42),packRubber=mat(0x050c12,.92),
+ packGlow=new THREE.MeshStandardMaterial({color:0x9beeff,emissive:0x168dbd,emissiveIntensity:2.2}),
+ packGold=mat(0xc28b32,.34,.72);
+function packMesh(parent,geo,material,pos,rot){
+ const m=new THREE.Mesh(geo,material);m.position.set(...pos);
+ if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function packCylinder(parent,r1,r2,len,material,pos,rot=[Math.PI/2,0,0]){
+ return packMesh(parent,new THREE.CylinderGeometry(r1,r2,len,20),material,pos,rot);
+}
+// Boîtier dorsal : décalé franchement derrière la caméra.
+// En Three.js, l'axe Z positif correspond à l'arrière du point de vue.
+// Les mains, les lanceurs et les bobines conservent leurs positions à l'avant.
+const packBackZ = 1.25;
+packMesh(grabpack,new THREE.BoxGeometry(.78,.62,.23),packDark,[0,.02,packBackZ+.35]);
+packMesh(grabpack,new THREE.BoxGeometry(.68,.5,.055),packMetal,[0,.02,packBackZ+.49]);
+packMesh(grabpack,new THREE.BoxGeometry(.57,.39,.035),packBlue,[0,.02,packBackZ+.535]);
+for(let x of [-1,1]){
+ packMesh(grabpack,new THREE.BoxGeometry(.13,.72,.07),packRubber,[x*.39,-.02,packBackZ+.27],[0,0,x*-.13]);
+ packMesh(grabpack,new THREE.BoxGeometry(.16,.09,.085),packMetal,[x*.39,.22,packBackZ+.31]);
+ for(let y of [-.2,0,.2])packMesh(grabpack,new THREE.CylinderGeometry(.025,.025,.018,12),packGold,[x*.25,y,packBackZ+.56],[Math.PI/2,0,0]);
+}
+for(let i=0;i<5;i++)packMesh(grabpack,new THREE.BoxGeometry(.055,.25,.045),packMetal,[(i-2)*.105,.02,packBackZ+.565]);
+packMesh(grabpack,new THREE.BoxGeometry(.56,.075,.28),packMetal,[0,.35,packBackZ+.35]);
+const packLight=packMesh(grabpack,new THREE.SphereGeometry(.065,16,12),packGlow,[0,.13,packBackZ+.58]);
+packMesh(grabpack,new THREE.BoxGeometry(.22,.08,.04),packGold,[0,-.31,packBackZ+.49]);
+
+const gloveMeshes=[],launcherMuzzles=[],cableLines=[],gloveBases=[],fingerJoints=[],reels=[];
+const grabStates=[{phase:'idle',time:0,target:null,hitObject:null},{phase:'idle',time:0,target:null,hitObject:null}];
+const grabBusy=[false,false];
+const grabRaycaster=new THREE.Raycaster();
+for(let i=0;i<2;i++){
+ const side=i===0?-1:1;
+ const sideColor=i===1?mat(0xd92332,.3,.62):packBlue;
+ const sideGlow=i===1?mat(0xff3545,.22,.35):packGlow;
+ const launcher=new THREE.Group();launcher.position.set(side*.55,-.12,-.55);grabpack.add(launcher);
+ packMesh(launcher,new THREE.CylinderGeometry(.145,.18,.42,24),sideColor,[0,0,0],[Math.PI/2,0,0]);
+ packMesh(launcher,new THREE.CylinderGeometry(.105,.105,.12,20),packDark,[0,0,-.2],[Math.PI/2,0,0]);
+ launcherMuzzles.push(packMesh(launcher,new THREE.TorusGeometry(.155,.035,12,28),sideGlow,[0,0,-.255]));
+ packMesh(launcher,new THREE.CylinderGeometry(.105,.105,.035,24),packDark,[0,0,-.275],[Math.PI/2,0,0]);
+ for(let k=0;k<4;k++)packMesh(launcher,new THREE.BoxGeometry(.045,.31,.055),packMetal,[(k-1.5)*.075,0,.02],[0,0,(k-1.5)*.04]);
+ // Bobine mécanique à flasques et axe central.
+ const reel=new THREE.Group();reel.position.set(side*.31,.12,-.35);grabpack.add(reel);
+ packCylinder(reel,.16,.16,.12,packMetal,[0,0,0]);
+ packCylinder(reel,.105,.105,.135,sideColor,[0,0,0]);
+ packCylinder(reel,.045,.045,.15,packGold,[0,0,0]);
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;packMesh(reel,new THREE.BoxGeometry(.025,.19,.035),packDark,[Math.cos(a)*.12,Math.sin(a)*.12,0],[0,0,a]);}
+ reels.push(reel);
+ // Gant redessiné : paume à contour organique, doigts épais et pouce opposable.
+ const hand=new THREE.Group();
+ // Gants replacés dans les coins inférieurs : ils ne doivent jamais
+ // se chevaucher ni remplir le centre de l'écran sur mobile.
+ hand.position.set(side*.66,-.57,-.98);
+ hand.scale.set(.88,.88,.88);
+ grabpack.add(hand);
+
+ // La paume utilise une forme extrudée arrondie plutôt qu'une simple boîte.
+ const palmShape=new THREE.Shape();
+ palmShape.moveTo(-.16,-.19);
+ palmShape.quadraticCurveTo(-.225,-.18,-.225,-.105);
+ palmShape.lineTo(-.215,.105);
+ palmShape.quadraticCurveTo(-.205,.205,-.115,.215);
+ palmShape.lineTo(.115,.215);
+ palmShape.quadraticCurveTo(.205,.205,.215,.105);
+ palmShape.lineTo(.225,-.105);
+ palmShape.quadraticCurveTo(.225,-.18,.16,-.19);
+ palmShape.quadraticCurveTo(0,-.225,-.16,-.19);
+ const palmGeo=new THREE.ExtrudeGeometry(palmShape,{depth:.075,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.025,bevelThickness:.025,curveSegments:12});
+ const palm=packMesh(hand,palmGeo,sideColor,[0,0,.005]);
+ palm.castShadow=true;
+ // Dos de gant bombé et plaque centrale intégrée à la paume.
+ const palmDome=packMesh(hand,new THREE.SphereGeometry(1,24,18),sideColor,[0,-.005,.082]);
+ palmDome.scale.set(.174,.145,.045);
+ const palmPlate=packMesh(hand,new THREE.BoxGeometry(.255,.17,.025),packMetal,[0,-.005,.12]);
+ palmPlate.scale.set(1,.94,1);
+ const palmInset=packMesh(hand,new THREE.BoxGeometry(.205,.12,.018),sideColor,[0,-.005,.138]);
+ packMesh(hand,new THREE.BoxGeometry(.13,.025,.012),sideGlow,[0,.015,.151]);
+ packMesh(hand,new THREE.BoxGeometry(.095,.014,.012),packGold,[0,-.055,.151]);
+ // Coutures latérales qui soulignent le volume de la paume.
+ for(const seamSide of [-1,1]){
+  packMesh(hand,new THREE.SphereGeometry(.025,12,10),packMetal,[seamSide*.18,-.105,.105]);
+ }
+
+ // Manchette épaisse et souple, bien séparée de la paume.
+ packMesh(hand,new THREE.CylinderGeometry(.115,.145,.22,24),packDark,[0,-.245,0]);
+ packMesh(hand,new THREE.TorusGeometry(.132,.025,10,24),packMetal,[0,-.17,0]);
+ packMesh(hand,new THREE.TorusGeometry(.12,.018,8,24),packGlow,[0,-.31,0]);
+
+ const joints=[];
+ // Quatre doigts arrondis, de longueurs légèrement différentes, avec phalanges visibles.
+ const fingerLengths=[.165,.205,.195,.155];
+ for(let f=0;f<4;f++){
+  const x=(f-1.5)*.105;
+  const length=fingerLengths[f];
+  const root=new THREE.Group();
+  root.position.set(x,.175,.045);
+  hand.add(root);
+  const fingerMat=sideColor;
+  packMesh(root,new THREE.CapsuleGeometry(.046,length*.48,6,14),fingerMat,[0,length*.22,0]);
+  // Bande de phalange et articulation douce, sans petits traits métalliques.
+  packMesh(root,new THREE.SphereGeometry(.047,14,12),packMetal,[0,length*.43,.012]);
+  const knuckle=new THREE.Group();
+  knuckle.position.set(0,length*.43,0);
+  root.add(knuckle);
+  packMesh(knuckle,new THREE.CapsuleGeometry(.041,length*.36,6,14),packBlue,[0,length*.18,0]);
+  const tip=new THREE.Group();
+  tip.position.set(0,length*.36,0);
+  knuckle.add(tip);
+  packMesh(tip,new THREE.SphereGeometry(.041,14,12),packBlue,[0,.018,.008]);
+  packMesh(tip,new THREE.CapsuleGeometry(.035,.035,5,12),sideGlow,[0,.045,.012]);
+  joints.push({root,knuckle,tip});
+ }
+ // Pouce charnu, écarté de la paume et orienté vers les autres doigts.
+ const thumb=new THREE.Group();
+ thumb.position.set(side*.185,-.035,.075);
+ thumb.rotation.z=side*-.82;
+ hand.add(thumb);
+ packMesh(thumb,new THREE.CapsuleGeometry(.052,.125,6,14),sideColor,[side*.035,.065,0]);
+ const thumbTip=new THREE.Group();
+ thumbTip.position.set(side*.075,.13,0);
+ thumb.add(thumbTip);
+ packMesh(thumbTip,new THREE.CapsuleGeometry(.046,.075,6,14),sideColor,[side*.018,.035,.006]);
+ packMesh(thumbTip,new THREE.SphereGeometry(.043,14,12),sideGlow,[side*.018,.078,.012]);
+ joints.push({root:thumb,knuckle:thumbTip,tip:null});
+ gloveMeshes.push(hand);gloveBases.push(hand.position.clone());fingerJoints.push(joints);
+ const cable=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:i===1?0xff3545:0x9beeff,transparent:true,opacity:.98}));
+ scene.add(cable);cableLines.push(cable);
+}
+function setGrabStatus(t){document.getElementById('grabStatus').textContent='GRABPACK · '+t;}
+function playGrabClick(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type='square';osc.frequency.setValueAtTime(520,now);osc.frequency.exponentialRampToValueAtTime(180,now+.11);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.055,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.14);
+  osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.15);
+ }catch(e){}
+}
+// PIPOU : mascotte-peluche articulée, faite de tissu, de coutures et de pièces de jouet.
+const monster=new THREE.Group();scene.add(monster);monster.position.set(5,0,-17);
+const rigRoot=new THREE.Group();monster.add(rigRoot);
+const plush=mat(0x35a9a0,.96),plushLight=mat(0x72d1bd,.98),plushDark=mat(0x176b69,.98);
+const patchOrange=mat(0xf0a34b,.96),patchYellow=mat(0xf2d16b,.92),buttonMat=mat(0x172b35,.28,.15);
+const stitchMat=mat(0xffe6a3,.9),shoeMat=mat(0x273b4b,.72),eyeWhite=mat(0xf5f2df,.32);
+function plushSphere(parent,geo,material,pos,scale){
+ const m=new THREE.Mesh(geo,material);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function capsule(parent,r,len,material){
+ const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),material);m.position.y=-len/2;m.castShadow=true;parent.add(m);return m;
+}
+const pelvis=new THREE.Bone();pelvis.position.y=1.28;rigRoot.add(pelvis);
+const spine=new THREE.Bone();spine.position.y=.5;pelvis.add(spine);
+const neck=new THREE.Bone();neck.position.y=.5;spine.add(neck);
+const headBone=new THREE.Bone();headBone.position.y=.25;neck.add(headBone);
+plushSphere(spine,new THREE.SphereGeometry(.53,24,18),plush,[0,.02,0],[.83,1.15,.62]);
+plushSphere(spine,new THREE.SphereGeometry(.39,20,16),patchOrange,[0,-.12,.39],[.92,.8,.24]);
+plushSphere(spine,new THREE.SphereGeometry(.19,16,12),patchYellow,[0,-.16,.58],[1,.82,.16]);
+for(const side of [-1,1]){
+ const strap=plushSphere(spine,new THREE.BoxGeometry(.13,.62,.12),patchYellow,[side*.27,.26,.48]);strap.rotation.z=-side*.22;
+ const button=plushSphere(spine,new THREE.CylinderGeometry(.065,.065,.035,16),buttonMat,[side*.27,.48,.56]);button.rotation.x=Math.PI/2;
+ for(let k=0;k<4;k++){const stitch=plushSphere(spine,new THREE.BoxGeometry(.045,.018,.018),stitchMat,[side*.27,.05+k*.08,.55]);stitch.rotation.z=-side*.22;}
+}
+const arms=[],legs=[],ears=[];
+const head=new THREE.Group();headBone.add(head);
+plushSphere(head,new THREE.SphereGeometry(.58,28,20),plushLight,[0,.08,0],[1.02,.92,.78]);
+for(const side of [-1,1]){
+ const ear=plushSphere(head,new THREE.SphereGeometry(.24,18,14),side===-1?patchOrange:plush,[side*.48,.49,-.02],[.72,1.25,.42]);ear.rotation.z=-side*.38;ears.push({mesh:ear,side});
+ plushSphere(head,new THREE.SphereGeometry(.115,14,10),patchYellow,[side*.49,.51,.15],[.7,1.2,.22]);
+ const eye=plushSphere(head,new THREE.CylinderGeometry(.135,.135,.075,24),buttonMat,[side*.22,.16,.53]);eye.rotation.x=Math.PI/2;
+ for(const dx of [-.045,.045])plushSphere(head,new THREE.SphereGeometry(.022,10,8),eyeWhite,[side*.22+dx,.16,.574]);
+}
+plushSphere(head,new THREE.SphereGeometry(.105,16,12),patchOrange,[0,-.045,.59],[1,.72,.72]);
+// Joues en tissu, nez-bouton et petites coutures qui donnent un vrai look de peluche.
+for(const side of [-1,1]){
+ plushSphere(head,new THREE.SphereGeometry(.105,16,12),patchOrange,[side*.36,-.105,.48],[1,.72,.28]);
+ for(let k=0;k<3;k++){
+  const cheekStitch=plushSphere(head,new THREE.BoxGeometry(.035,.012,.012),stitchMat,[side*(.31+k*.045),-.105-k*.012,.515]);
+  cheekStitch.rotation.z=side*.16;
+ }
+}
+const noseButton=plushSphere(head,new THREE.SphereGeometry(.065,16,12),buttonMat,[0,-.015,.66],[1,.78,.55]);
+for(const side of [-1,1]){
+ const eyeButton=plushSphere(head,new THREE.TorusGeometry(.145,.018,8,24),patchYellow,[side*.22,.16,.565]);
+}
+const smilePts=[];for(let i=0;i<=14;i++){const t=i/14;smilePts.push(new THREE.Vector3(-.23+t*.46,-.19-.09*Math.sin(Math.PI*t),.55));}
+head.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts),24,.018,6,false),plushDark));
+for(let side of [-1,1])for(let k=0;k<3;k++){const seam=plushSphere(head,new THREE.BoxGeometry(.055,.018,.018),stitchMat,[side*(.36+k*.035),-.06-k*.055,.47]);seam.rotation.z=side*.45;}
+const cap=plushSphere(head,new THREE.ConeGeometry(.19,.42,16),patchOrange,[.05,.68,-.02]);cap.rotation.z=-.22;
+plushSphere(head,new THREE.SphereGeometry(.075,12,10),patchYellow,[.01,.91,-.02]);
+// Petite étiquette cousue sur le front et nœud de mascotte.
+plushSphere(head,new THREE.BoxGeometry(.24,.12,.045),patchYellow,[0,-.39,.53]);
+for(let k=0;k<3;k++)plushSphere(head,new THREE.BoxGeometry(.035,.018,.012),stitchMat,[-.07+k*.07,-.39,.56]);
+const bowLeft=plushSphere(head,new THREE.SphereGeometry(.105,14,10),patchOrange,[-.16,-.48,.5],[1,.72,.35]);
+const bowRight=plushSphere(head,new THREE.SphereGeometry(.105,14,10),patchOrange,[.16,-.48,.5],[1,.72,.35]);
+plushSphere(head,new THREE.SphereGeometry(.055,12,10),patchYellow,[0,-.48,.55]);
+for(const side of [-1,1]){
+ const shoulder=new THREE.Bone();shoulder.position.set(side*.43,.31,0);spine.add(shoulder);capsule(shoulder,.19,.56,side===-1?plush:patchOrange);
+ const elbow=new THREE.Bone();elbow.position.y=-.55;shoulder.add(elbow);capsule(elbow,.16,.47,plushLight);
+ plushSphere(elbow,new THREE.SphereGeometry(.23,16,12),patchYellow,[0,-.52,.04],[1,.82,.8]);
+ for(let f=0;f<3;f++)plushSphere(elbow,new THREE.SphereGeometry(.07,10,8),patchYellow,[(f-1)*.12,-.66,.14],[.8,1,.8]);
+ arms.push({shoulder,elbow,side});
+ const hip=new THREE.Bone();hip.position.set(side*.24,-.24,0);pelvis.add(hip);capsule(hip,.2,.43,plush);
+ const knee=new THREE.Bone();knee.position.y=-.43;hip.add(knee);capsule(knee,.17,.4,side===-1?patchOrange:plushLight);
+ plushSphere(knee,new THREE.BoxGeometry(.38,.22,.52),shoeMat,[0,-.48,.13]);
+ plushSphere(knee,new THREE.BoxGeometry(.27,.055,.08),patchYellow,[0,-.4,.4]);legs.push({hip,knee});
+}
+// Emblème cousu sur le ventre, coutures latérales et manchettes de peluche.
+const tummyBadge=plushSphere(spine,new THREE.CylinderGeometry(.16,.16,.045,24),patchYellow,[0,-.12,.625]);
+tummyBadge.rotation.x=Math.PI/2;
+plushSphere(spine,new THREE.ConeGeometry(.095,.16,5),patchOrange,[0,-.12,.67]);
+for(const side of [-1,1]){
+ const seamPts=[];
+ for(let k=0;k<=8;k++)seamPts.push(new THREE.Vector3(side*(.39+Math.sin(k/8*Math.PI)*.035),-.34+k*.105,.43));
+ spine.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamPts),20,.012,6,false),stitchMat));
+}
+for(const arm of arms){
+ const cuff=plushSphere(arm.elbow,new THREE.TorusGeometry(.17,.025,8,20),patchYellow,[0,-.08,.02]);
+ cuff.rotation.x=Math.PI/2;
+}
+for(const leg of legs)plushSphere(leg.knee,new THREE.BoxGeometry(.42,.075,.56),patchYellow,[0,-.58,.13]);
+const windup=new THREE.Group();windup.position.set(0,.1,-.48);spine.add(windup);
+const keyStem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.48,12),packMetal);keyStem.rotation.x=Math.PI/2;keyStem.position.z=-.2;windup.add(keyStem);
+const keyBow=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,10,20),packGold);keyBow.position.z=-.46;windup.add(keyBow);
+monster.userData.windup=windup;monster.userData.ears=ears;monster.userData.keyBow=keyBow;
+monster.visible=false;monster.userData.home=new THREE.Vector3(5,0,-17);monster.userData.active=false;monster.userData.scaring=false;
+monster.userData.rig={spine,headBone,arms,legs};
+const player={x:0,z:6,yaw:0,pitch:0,speed:4.2};
+// Solid scenery footprints. The player slides along crates, shelves and machinery instead of walking through them.
+const solidCircles=[
+ {x:-5,z:-3,r:1.18},{x:5,z:-9,r:1.28},{x:-7,z:-15,r:1.0},{x:7,z:-19,r:1.18},{x:3,z:2,r:.9},
+ {x:-9,z:-20,r:.95},{x:-9,z:-14,r:.95},{x:-9,z:-2,r:.95},
+ {x:9,z:-20,r:.95},{x:9,z:-14,r:.95},{x:9,z:-8,r:.95},{x:9,z:-2,r:.95},
+ {x:0,z:-40,r:1.0},{x:7,z:-43,r:.55},{x:-3,z:-63,r:1.0},{x:-3,z:-70,r:1.05},{x:7,z:-59,r:1.05},{x:8.2,z:-60.2,r:.9},{x:6.8,z:-72,r:1.0},{x:-8,z:-75,r:1.0}
+];
+function blockedAt(x,z){
+ // Room boundaries and the closed bulkhead.
+ if(x < -10.85 || x > 10.85 || z > 7.35 || z < -95.5) return true;
+ if(!doorOpen && Math.abs(x)<1.9 && Math.abs(z+24.55)<.65) return true;
+ if(!sasOpen && Math.abs(x)<2.05 && Math.abs(z+48.7)<.7) return true;
+ if(!finalDoorOpen && Math.abs(x)<2.05 && Math.abs(z+82.5)<.7) return true;
+ // Keep the player outside solid scenery with a little shoulder clearance.
+ return solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.34);
+}
+function monsterBlockedAt(x,z){
+  // Même géométrie solide que le joueur, avec une marge plus large pour le gabarit du monstre.
+  if(x < -10.85 || x > 10.85 || z > 7.35 || z < -95.5) return true;
+  if(!doorOpen && Math.abs(x)<2.05 && Math.abs(z+24.55)<.78) return true;
+  if(!sasOpen && Math.abs(x)<2.2 && Math.abs(z+48.7)<.85) return true;
+  if(!finalDoorOpen && Math.abs(x)<2.2 && Math.abs(z+82.5)<.85) return true;
+  return solidCircles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+.62);
+}
+function moveMonsterWithCollisions(dx,dz){
+  const x=monster.position.x,z=monster.position.z;
+  let moved=false;
+  if(!monsterBlockedAt(x+dx,z)){monster.position.x=x+dx;moved=true;}
+  if(!monsterBlockedAt(monster.position.x,z+dz)){monster.position.z=z+dz;moved=true;}
+  // If both direct axes are blocked, try a small side-step instead of tunnelling through the obstacle.
+  if(!moved){
+    const sign=dx>=0?1:-1;
+    for(const steer of [1,-1]){
+      const sx=dx+steer*.075,sz=dz-sign*.025;
+      if(!monsterBlockedAt(x+sx,z)){monster.position.x=x+sx;moved=true;break;}
+      if(!monsterBlockedAt(x,z+sz)){monster.position.z=z+sz;moved=true;break;}
+    }
+  }
+  return moved;
+}
+function moveWithCollisions(dx,dz){
+ const nx=player.x+dx,nz=player.z+dz;
+ if(!blockedAt(nx,player.z))player.x=nx;
+ if(!blockedAt(player.x,nz))player.z=nz;
+}
+let started=false,hasBadge=false,doorOpen=false,sasOpen=false,conveyorActive=false,finalDoorOpen=false,chapterComplete=false,toastTimer=0;
+let scareCooldown=0, audioCtx=null;
+function playScareSound(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const now=audioCtx.currentTime;
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(115,now);osc.frequency.exponentialRampToValueAtTime(38,now+.55);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.22,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.75);
+  osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.76);
+  const thump=audioCtx.createOscillator(),thumpGain=audioCtx.createGain();
+  thump.type='triangle';thump.frequency.setValueAtTime(72,now);thump.frequency.exponentialRampToValueAtTime(28,now+.28);
+  thumpGain.gain.setValueAtTime(.0001,now);thumpGain.gain.exponentialRampToValueAtTime(.28,now+.018);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.38);
+  thump.connect(thumpGain);thumpGain.connect(audioCtx.destination);thump.start(now);thump.stop(now+.4);
+ }catch(e){}
+}
+function triggerScreamer(){
+ if(monster.userData.scaring||scareCooldown>0)return;
+ monster.userData.scaring=true;scareCooldown=4;
+ const overlay=document.getElementById('screamer');overlay.classList.add('show');playScareSound();
+ setTimeout(()=>{
+  overlay.classList.remove('show');monster.userData.scaring=false;
+  player.x=0;player.z=6;player.yaw=0;player.pitch=0;
+  monster.position.copy(monster.userData.home);monster.visible=false;monster.userData.active=false;
+  say('Pipou a perdu ta trace dans les rayons. Continue, le quai d’expédition n’est plus très loin.');
+ },950);
+}
+const badge= new THREE.Group();scene.add(badge);badge.position.set(-9,0,-8);
+const badgeBody=new THREE.Mesh(new THREE.BoxGeometry(.35,.05,.5),mat(0x36bfff,.28,.35));badgeBody.position.y=.7;badge.add(badgeBody);
+const badgeRing=new THREE.Mesh(new THREE.TorusGeometry(.13,.035,8,16),mat(0x36bfff,.28,.35));badgeRing.position.set(0,.76,.18);badge.add(badgeRing);
+function say(t){const el=document.getElementById('message');el.textContent=t;el.style.display='block';toastTimer=2.8;}
+function updateObjective(){document.getElementById('objective').textContent=hasBadge?'OBJECTIF : Ouvrir la porte de sortie':'OBJECTIF : Trouver le badge d’accès';}
+const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+let joy={x:0,y:0},joyId=null;
+function joyMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=39,len=Math.hypot(dx,dy)||1;if(len>max){dx=dx/len*max;dy=dy/len*max;}joy.x=dx/max;joy.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`;}
+joystick.addEventListener('pointerdown',e=>{joyId=e.pointerId;joystick.setPointerCapture(joyId);joyMove(e)});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function resetJoy(){joy={x:0,y:0};joyId=null;stick.style.transform='translate(0,0)';}
+joystick.addEventListener('pointerup',resetJoy);joystick.addEventListener('pointercancel',resetJoy);
+let lookId=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId){let dx=e.clientX-lastX,dy=e.clientY-lastY;player.yaw-=dx*.004;player.pitch=Math.max(-.65,Math.min(.65,player.pitch-dy*.003));lastX=e.clientX;lastY=e.clientY;}});
+renderer.domElement.addEventListener('pointerup',()=>lookId=null);
+renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+function distTo(x,z){return Math.hypot(player.x-x,player.z-z)}
+document.getElementById('play').addEventListener('click',()=>{started=true;document.getElementById('start').style.display='none';say('Explore l’usine. Le badge est près des étagères à gauche.');});
+// Les repères colorés des mécanismes indiquent quelle main utiliser.
+function shootGrab(side){
+ if(!started||grabBusy[side])return;
+ const state=grabStates[side];grabBusy[side]=true;state.phase='out';state.time=0;state.hitObject=null;
+ playGrabClick();setGrabStatus(side===0?'TIR GAUCHE':'TIR DROIT');
+ grabRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const targets=[badgeBody,badgeRing,handle,doorLabel,switchButton,powerCore,exitButton,leverGrip,finalHandle];
+ grabRaycaster.far=Infinity;
+ const hits=grabRaycaster.intersectObjects(targets,false);
+ const hit=hits[0]||null;
+ if(hit){
+  state.target=hit.point.clone();state.hitObject=hit.object;
+  const obj=hit.object;
+  // Code couleur des énigmes : 0 = main gauche bleue, 1 = main droite rouge.
+  const requiredHand =
+   (obj===badgeBody||obj===badgeRing||obj===switchButton||obj===leverGrip) ? 0 :
+   (obj===handle||obj===doorLabel||obj===exitButton||obj===finalHandle) ? 1 : undefined;
+  if(requiredHand!==undefined && side!==requiredHand){
+   const wanted=requiredHand===0?'BLEU':'ROUGE';
+   setGrabStatus('MAUVAISE MAIN');
+   say(`Ce mécanisme attend le GrabPack ${wanted}. Utilise la main ${wanted.toLowerCase()} !`);
+  }else if((obj===badgeBody||obj===badgeRing)&&!hasBadge){
+   hasBadge=true;badge.visible=false;updateObjective();monster.visible=true;monster.userData.active=true;monster.userData.wake=0;
+   setGrabStatus('BADGE ATTRAPÉ');say('Le badge déclenche un vieux mécanisme. Une peluche vient de bouger dans l’ombre…');
+  }else if(obj===handle||obj===doorLabel){
+   if(!hasBadge){setGrabStatus('ACCÈS REFUSÉ');say('Porte verrouillée. Attrape d’abord le badge avec le GrabPack.');}
+   else if(!doorOpen){doorOpen=true;door.rotation.y=-Math.PI/2;player.z=-27;
+    setGrabStatus('PORTE OUVERTE');say('Le GrabPack a déverrouillé la porte ! Explore l’atelier énergétique.');
+    document.getElementById('objective').textContent='OBJECTIF : Rétablir le courant dans l’atelier';
+   }else{setGrabStatus('PORTE DÉJÀ OUVERTE');say('La porte est déjà déverrouillée.');}
+  }else if(obj===switchButton&&doorOpen&&!powerRestored){
+   powerRestored=true;switchButton.material=mat(0x37ff9b,.25);
+   powerCore.material.emissive.setHex(0x22ff99);coreLight.color.setHex(0x22ff99);
+   setGrabStatus('COURANT RÉTABLI');say('Le GrabPack a activé le générateur !');
+   document.getElementById('objective').textContent='OBJECTIF : Rejoindre le sas au fond';
+  }else if(obj===powerCore){setGrabStatus('NOYAU DÉTECTÉ');say('Noyau énergétique détecté. Vise le bouton de commande jaune à droite !');}
+  else if(obj===exitButton&&doorOpen&&powerRestored&&!sasOpen){
+   sasOpen=true;nextDoor.rotation.y=-Math.PI/2;exitButton.material=mat(0x37ff9b,.25);
+   player.x=0;player.z=-52.5;
+   setGrabStatus('SAS OUVERT');say('Le sas s’ouvre ! Avance dans le couloir jusqu’au quai d’expédition.');
+   document.getElementById('objective').textContent='OBJECTIF : Tirer le levier de la ligne de jouets';
+  }else if(obj===leverGrip&&sasOpen&&!conveyorActive){
+   conveyorActive=true;conveyorLever.rotation.z=-.85;leverGrip.material=mat(0x37ff9b,.25);
+   finalDoorLamp.material.emissive.setHex(0x22ff99);
+   setGrabStatus('CONVOYEUR ACTIVÉ');say('La ligne de jouets redémarre ! La porte du quai est alimentée.');
+   document.getElementById('objective').textContent='OBJECTIF : Ouvrir la porte du quai d’expédition';
+  }else if(obj===finalHandle&&conveyorActive&&!finalDoorOpen){
+   finalDoorOpen=true;finalDoor.rotation.y=-Math.PI/2;finalHandle.material=mat(0x37ff99,.25);
+   setGrabStatus('SORTIE DÉVERROUILLÉE');say('La porte du quai s’ouvre. Rejoins la sortie !');
+   document.getElementById('objective').textContent='OBJECTIF : Rejoindre la sortie de l’usine';
+  }else if(obj===finalHandle&&!conveyorActive){
+   setGrabStatus('PORTE VERROUILLÉE');say('Le verrou est bloqué. Active d’abord la ligne de jouets avec le levier jaune.');
+  }else if(obj===exitButton){setGrabStatus('SAS VERROUILLÉ');say('Le sas n’est pas alimenté. Rétablis d’abord le courant.');}
+  else{setGrabStatus('ACCROCHÉ');say('Mécanisme accroché !');}
+ }else{
+  const direction=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+  state.target=camera.position.clone().add(direction.multiplyScalar(6));
+  setGrabStatus('PORTÉE VIDE');
+ }
+}
+document.getElementById('grabLeft').addEventListener('pointerdown',e=>{e.preventDefault();shootGrab(0);});
+document.getElementById('grabRight').addEventListener('pointerdown',e=>{e.preventDefault();shootGrab(1);});
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ if(started){
+   const forward=-joy.y,side=joy.x;
+   const dx=(-Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*player.speed*dt;
+   const dz=(-Math.cos(player.yaw)*forward-Math.sin(player.yaw)*side)*player.speed*dt;
+   moveWithCollisions(dx,dz);
+   camera.position.set(player.x,1.65,player.z);
+   camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+   badge.rotation.y+=dt*1.4;badge.position.y=.06+Math.sin(now*.003)*.08;
+   if(monster.userData.active&&!monster.userData.scaring){
+     const dx=player.x-monster.position.x,dz=player.z-monster.position.z;
+     const d=Math.hypot(dx,dz)||1;
+     monster.userData.wake=Math.min(1,(monster.userData.wake||0)+dt*.7);
+     const step=2.05*dt;
+     moveMonsterWithCollisions(dx/d*step,dz/d*step);
+     monster.rotation.y=Math.atan2(dx,dz);
+     const r=monster.userData.rig,gait=now*.009;
+     monster.position.y=-.32*(1-(monster.userData.wake||1))+Math.abs(Math.sin(now*.006))*.07;
+     r.spine.rotation.z=Math.sin(gait)*.11;r.headBone.rotation.x=Math.sin(gait*1.4)*.09;
+     r.arms.forEach(a=>{a.shoulder.rotation.x=Math.sin(gait+Math.PI)*.42;a.shoulder.rotation.z=a.side*.12;a.elbow.rotation.x=-.25+Math.max(0,Math.sin(gait))*.25;});
+     r.legs.forEach(l=>{l.hip.rotation.x=Math.sin(gait)*.55;l.knee.rotation.x=Math.max(0,-Math.sin(gait))*.65;});
+     monster.userData.ears.forEach(e=>{e.mesh.rotation.z=-e.side*.38+Math.sin(gait*1.7+e.side)*.13;});
+     monster.userData.windup.rotation.z=Math.sin(now*.004)*.16;
+     monster.userData.keyBow.rotation.z=Math.sin(now*.008)*.22;
+     if(d<1.65)triggerScreamer();
+   }
+   if(scareCooldown>0)scareCooldown=Math.max(0,scareCooldown-dt);
+   machineAnimations.forEach((a,i)=>{
+     if(a.type==='fan')a.object.rotation.z+=dt*a.speed;
+     else if(a.type==='press'){
+       const pulse=(Math.sin(now*.002+a.phase)+1)*.5;
+       a.object.position.y=.02+pulse*.36;
+     }else if(a.type==='piston'){
+       const pulse=(Math.sin(now*.0024+a.phase)+1)*.5;
+       a.object.scale.y=.72+pulse*.55;
+       a.object.position.y=1.55+pulse*.3;
+       a.cap.position.y=2.0+pulse*.3;
+     }else if(a.type==='secret'){
+       a.object.rotation.y+=dt*1.1;
+       a.object.position.y=.67+Math.sin(now*.003)*.07;
+       a.light.intensity=.55+Math.sin(now*.004)*.3;
+     }
+   });
+   dustGroup.children.forEach((dust,i)=>{
+     dust.position.y+=dt*(.08+(i%4)*.025);
+     dust.position.x+=Math.sin(now*.0005+i)*dt*.025;
+     if(dust.position.y>5.2)dust.position.y=1.1;
+   });
+   if(conveyorActive){
+     conveyorRollers.forEach((roller,i)=>{roller.rotation.x+=dt*5.5;});
+     conveyorToys.forEach((toy,i)=>{
+       toy.position.z-=dt*.8;
+       if(toy.position.z < -70.2)toy.position.z=-63.8+i*.35;
+       toy.rotation.y=Math.PI+Math.sin(now*.002+i)*.04;
+       toy.position.y=1.02+Math.sin(now*.006+i)*.025;
+     });
+   }
+   grabpack.position.y=-.23+Math.sin(now*.003)*.009;
+   grabpack.rotation.z=Math.sin(now*.002)*.009;
+   for(let i=0;i<2;i++){
+     const state=grabStates[i],base=gloveBases[i],hand=gloveMeshes[i];
+     const cableStart=new THREE.Vector3();grabpack.localToWorld(cableStart.set(i===0?-.32:.32,.02,-.2));
+     if(state.phase!=='idle'){
+       state.time+=dt;
+       if(state.phase==='out'){
+         const t=Math.min(1,state.time/.24),targetLocal=grabpack.worldToLocal(state.target.clone());
+         hand.position.copy(base).lerp(targetLocal,t);
+         if(t>=1){state.phase=state.hitObject?'latched':'return';state.time=0;}
+       }else if(state.phase==='latched'){
+         hand.position.copy(grabpack.worldToLocal(state.target.clone()));
+         if(state.time>=.42){state.phase='return';state.time=0;}
+       }else if(state.phase==='return'){
+         const t=Math.min(1,state.time/.28),targetLocal=grabpack.worldToLocal(state.target.clone());
+         hand.position.copy(targetLocal).lerp(base,t);
+         if(t>=1){hand.position.copy(base);state.phase='idle';state.target=null;state.hitObject=null;grabBusy[i]=false;setGrabStatus('PRÊT');}
+       }
+       const curl=state.phase==='out'?-.45:(state.phase==='latched'?.2:0);
+       fingerJoints[i].forEach((j,index)=>{j.root.rotation.x=curl*(index<4?1:.7);j.knuckle.rotation.x=curl*.65;if(j.tip)j.tip.rotation.x=curl*.35;});
+       reels[i].rotation.z+=dt*(state.phase==='out'?18:state.phase==='return'?-22:1.5);
+     }else{
+       hand.position.copy(base);
+       fingerJoints[i].forEach(j=>{j.root.rotation.x=0;j.knuckle.rotation.x=0;if(j.tip)j.tip.rotation.x=0;});
+     }
+     const handWorld=new THREE.Vector3();hand.getWorldPosition(handWorld);
+     const distance=cableStart.distanceTo(handWorld),slack=state.phase==='latched'?.015:Math.min(.28,distance*.045);
+     const points=[];
+     for(let k=0;k<=12;k++){const t=k/12,p=cableStart.clone().lerp(handWorld,t);p.y-=Math.sin(Math.PI*t)*slack;points.push(p);}
+     cableLines[i].geometry.setFromPoints(points);
+     cableLines[i].material.opacity=state.phase==='idle'?.72:1;
+   }
+   if(!hasBadge && distTo(-9,-8)<2.3)sayOnce('badge','Vise le badge au centre de l’écran, puis tire avec une main du GrabPack.');
+   if(hasBadge && monster.userData.active)sayOnce('monster','PIPOU te poursuit ! Rejoins la porte de sortie !');
+   if(hasBadge && distTo(0,-24)<3.6 && !doorOpen)sayOnce('door','Vise la poignée de la porte et tire avec le GrabPack.');
+   if(sasOpen && !conveyorActive && distTo(-8,-62.4)<5)sayOnce('lever','Le levier jaune est près du convoyeur. Accroche-le avec le GrabPack.');
+   if(conveyorActive && !finalDoorOpen && distTo(1.35,-82.25)<5)sayOnce('finalDoor','La porte du quai est alimentée. Vise sa poignée et tire !');
+   if(finalDoorOpen && !chapterComplete && distTo(0,-92)<3.0){
+     chapterComplete=true;
+     document.getElementById('objective').textContent='CHAPITRE 1 TERMINÉ';
+     say('Tu as atteint le quai de livraison. FIN DU CHAPITRE 1 !');
+     document.getElementById('chapterEnd').classList.add('show');
+   }
+ }
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('message').style.display='none';}
+ renderer.render(scene,camera);
+}
+let said={};function sayOnce(k,t){if(!said[k]){said[k]=true;say(t)}}
+document.getElementById('restartGame').addEventListener('click',()=>location.reload());
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
